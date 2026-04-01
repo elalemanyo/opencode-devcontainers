@@ -1,20 +1,26 @@
 #!/bin/sh
 
-# Function to mount auth file - will be injected into shell rc files
+# Function to mount OpenCode files - will be injected into shell rc files
 OPENCODE_AUTH_FUNCTION='
-_opencode_mount_auth() {
-    local MOUNTED_FILE="/mnt/opencode-auth.json"
-    local TARGET_DIR="${HOME}/.local/share/opencode"
-    local TARGET_FILE="${TARGET_DIR}/auth.json"
+_opencode_copy_if_newer() {
+    local mounted_file="$1"
+    local target_dir="$2"
+    local target_file="$3"
 
-    # Check if the mounted file exists and target file is missing or older
-    if [ -f "$MOUNTED_FILE" ] && ([ ! -f "$TARGET_FILE" ] || [ "$MOUNTED_FILE" -nt "$TARGET_FILE" ]); then
-        mkdir -p "$TARGET_DIR" 2>/dev/null
-        cp "$MOUNTED_FILE" "$TARGET_FILE" 2>/dev/null
-        chmod 600 "$TARGET_FILE" 2>/dev/null
+    if [ -f "$mounted_file" ] && ([ ! -f "$target_file" ] || [ "$mounted_file" -nt "$target_file" ]); then
+        mkdir -p "$target_dir" 2>/dev/null
+        cp "$mounted_file" "$target_file" 2>/dev/null
+        chmod 600 "$target_file" 2>/dev/null
     fi
 }
-_opencode_mount_auth
+
+_opencode_mount_files() {
+    _opencode_copy_if_newer "/mnt/opencode-auth.json" "${HOME}/.local/share/opencode" "${HOME}/.local/share/opencode/auth.json"
+    _opencode_copy_if_newer "/mnt/opencode-opencode.json" "${HOME}/.config/opencode" "${HOME}/.config/opencode/opencode.json"
+    _opencode_copy_if_newer "/mnt/opencode-tui.json" "${HOME}/.config/opencode" "${HOME}/.config/opencode/tui.json"
+}
+
+_opencode_mount_files
 '
 
 BASHRC_PATH="/home/${_REMOTE_USER}/.bashrc"
