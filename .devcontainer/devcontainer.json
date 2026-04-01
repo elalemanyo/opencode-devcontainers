@@ -22,6 +22,16 @@
             "source": "${localWorkspaceFolder}/.opencode/auth.json",
             "target": "/mnt/opencode-auth.json",
             "type": "bind"
+        },
+        {
+            "source": "${localWorkspaceFolder}/.opencode/opencode.json",
+            "target": "/mnt/opencode-opencode.json",
+            "type": "bind"
+        },
+        {
+            "source": "${localWorkspaceFolder}/.opencode/tui.json",
+            "target": "/mnt/opencode-tui.json",
+            "type": "bind"
         }
     ],
     "features": {
