@@ -25,30 +25,25 @@ Add the OpenCode feature to your `devcontainer.json`:
 }
 ```
 
-#### API Keys Configuration
+#### OpenCode Configuration Files
 
-This feature supports automatic configuration of API keys for OpenCode from a JSON file on your host machine.
+This feature can copy up to three optional OpenCode files into the container when you mount them from the host:
 
-##### Setup
+- `auth.json` configures provider authentication and API credentials.
+- `opencode.json` configures the main OpenCode application behavior, including plugins and load order.
+- `tui.json` configures the terminal UI, including theme settings.
 
-**Most users will already have an `auth.json` file** from their existing OpenCode installation on the host. Mount that file to the container:
+During shell startup, mounted files are copied to these destinations inside the container:
 
-```json
-{
-    "features": {
-        "ghcr.io/danzilberdan/devcontainers/opencode:0": {}
-    },
-    "mounts": [
-        "source=${localEnv:HOME}/.local/share/opencode/auth.json,target=/tmp/opencode-auth.json,type=bind,consistency=cached"
-    ]
-}
-```
+- `/mnt/opencode-auth.json` -> `~/.local/share/opencode/auth.json`
+- `/mnt/opencode-opencode.json` -> `~/.config/opencode/opencode.json`
+- `/mnt/opencode-tui.json` -> `~/.config/opencode/tui.json`
 
-If you don't have an existing `auth.json` file or want to use a different location:
+Each file is optional and only copied if mounted.
 
-1. Create a JSON file with your API keys on your host machine (e.g., `~/.opencode/auth.json` or `${localWorkspaceFolder}/.opencode/auth.json`)
+##### Repo-safe workspace mounts
 
-2. Configure the mount in your `devcontainer.json`:
+If you want a shareable repository setup, create workspace-local files in `.opencode/` and mount them all explicitly:
 
 ```json
 {
@@ -56,12 +51,35 @@ If you don't have an existing `auth.json` file or want to use a different locati
         "ghcr.io/danzilberdan/devcontainers/opencode:0": {}
     },
     "mounts": [
-        "source=${localWorkspaceFolder}/.opencode/auth.json,target=/tmp/opencode-auth.json,type=bind,consistency=cached"
+        "source=${localWorkspaceFolder}/.opencode/auth.json,target=/mnt/opencode-auth.json,type=bind,consistency=cached",
+        "source=${localWorkspaceFolder}/.opencode/opencode.json,target=/mnt/opencode-opencode.json,type=bind,consistency=cached",
+        "source=${localWorkspaceFolder}/.opencode/tui.json,target=/mnt/opencode-tui.json,type=bind,consistency=cached"
     ]
 }
 ```
 
-##### API Keys JSON Format
+This repository ships placeholder `.opencode/*.json` files containing `{}` so the sample mounts resolve cleanly. Do not commit real secrets to the tracked workspace `auth.json`; use a host-home mount or an ignored local override for real credentials.
+
+##### Reuse existing local OpenCode files
+
+If you already use OpenCode locally, you can mount your existing files from your home directory instead:
+
+```json
+{
+    "features": {
+        "ghcr.io/danzilberdan/devcontainers/opencode:0": {}
+    },
+    "mounts": [
+        "source=${localEnv:HOME}/.local/share/opencode/auth.json,target=/mnt/opencode-auth.json,type=bind,consistency=cached",
+        "source=${localEnv:HOME}/.config/opencode/opencode.json,target=/mnt/opencode-opencode.json,type=bind,consistency=cached",
+        "source=${localEnv:HOME}/.config/opencode/tui.json,target=/mnt/opencode-tui.json,type=bind,consistency=cached"
+    ]
+}
+```
+
+If only one or two of those files exist for you, mount just those files.
+
+##### `auth.json` example
 
 Your `auth.json` file should follow the standard OpenCode format with provider-specific configurations:
 
@@ -82,18 +100,21 @@ Your `auth.json` file should follow the standard OpenCode format with provider-s
 }
 ```
 
-During installation, this file will be copied to: `~/.local/share/opencode/auth.json`
+##### Related OpenCode docs
+
+- Themes and `tui.json`: https://opencode.ai/docs/themes/#using-a-theme
+- Plugins and `opencode.json` load order: https://opencode.ai/docs/plugins/#load-order
 
 ##### How it Works
 
-- The specified auth.json file from the host (typically from an existing OpenCode installation) is mounted to `/tmp/opencode-auth.json` in the container
-- During installation, the file is copied to `/home/${remoteUser}/.local/share/opencode/auth.json`
-- The target directory is created if it doesn't exist
-- If no auth file is mounted, API keys configuration is skipped
+- Each mounted file is copied on shell startup only when the mount exists.
+- Files are copied only when the destination file is missing or older than the mounted source.
+- Target directories are created automatically when needed.
+- Copied files are written with `600` permissions.
 
 ##### Security Note
 
-Ensure your `auth.json` file is not committed to version control. If you're referencing an existing file from your host OpenCode installation, make sure it contains the API keys you want to use in the dev container. Consider adding it to your `.gitignore` file if it's in your workspace.
+Keep real credentials out of tracked workspace files. If you use workspace-local config, prefer an ignored local override or mount `${localEnv:HOME}/.local/share/opencode/auth.json` directly from your existing OpenCode installation.
 
 </details>
 
